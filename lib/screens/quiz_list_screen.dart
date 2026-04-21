@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../providers/auth_provider.dart';
 import '../providers/quiz_provider.dart';
+import '../theme/neo_theme.dart';
 
 class QuizListScreen extends StatefulWidget {
   const QuizListScreen({super.key});
@@ -21,26 +22,35 @@ class _QuizListScreenState extends State<QuizListScreen> {
     final currentUser = context.watch<AuthProvider>().user;
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Daftar Quiz'),
-        backgroundColor: Colors.deepPurple,
-        foregroundColor: Colors.white,
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.logout),
-            onPressed: () async {
-              await context.read<AuthProvider>().logout();
-              if (mounted) Navigator.pushReplacementNamed(context, '/');
-            },
+      backgroundColor: NeoColors.background,
+      appBar: neoAppBar('QUIZ APP', actions: [
+        IconButton(
+          icon: const Icon(Icons.logout, color: NeoColors.black),
+          onPressed: () async {
+            await context.read<AuthProvider>().logout();
+            if (mounted) Navigator.pushReplacementNamed(context, '/');
+          },
+        ),
+      ]),
+      floatingActionButton: GestureDetector(
+        onTap: () => Navigator.pushNamed(context, '/quiz/create'),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
+          decoration: BoxDecoration(
+            color: NeoColors.primary,
+            borderRadius: BorderRadius.circular(8),
+            border: Border.all(color: NeoColors.black, width: 2.5),
+            boxShadow: const [
+              BoxShadow(color: NeoColors.black, offset: Offset(4, 4), blurRadius: 0)
+            ],
           ),
-        ],
-      ),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => Navigator.pushNamed(context, '/quiz/create'),
-        backgroundColor: Colors.deepPurple,
-        foregroundColor: Colors.white,
-        icon: const Icon(Icons.add),
-        label: const Text('Buat Quiz'),
+          child: const Row(mainAxisSize: MainAxisSize.min, children: [
+            Icon(Icons.add, color: Colors.white),
+            SizedBox(width: 8),
+            Text('BUAT QUIZ',
+                style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+          ]),
+        ),
       ),
       body: Consumer<QuizProvider>(
         builder: (context, quizProv, _) {
@@ -49,66 +59,102 @@ class _QuizListScreenState extends State<QuizListScreen> {
           }
           if (quizProv.status == QuizStatus.error) {
             return Center(
-              child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                const Icon(Icons.error_outline, size: 48, color: Colors.red),
-                const SizedBox(height: 8),
-                Text(quizProv.errorMessage ?? 'Terjadi kesalahan'),
-                const SizedBox(height: 16),
-                ElevatedButton(
-                  onPressed: () => quizProv.fetchQuizzes(),
-                  child: const Text('Coba Lagi'),
-                ),
-              ]),
+              child: Padding(
+                padding: const EdgeInsets.all(24),
+                child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                  NeoBox(
+                    color: NeoColors.accent.withOpacity(0.1),
+                    child: Column(children: [
+                      const Text('😵', style: TextStyle(fontSize: 48)),
+                      const SizedBox(height: 8),
+                      Text(quizProv.errorMessage ?? 'Terjadi kesalahan',
+                          textAlign: TextAlign.center),
+                    ]),
+                  ),
+                  const SizedBox(height: 16),
+                  NeoButton(
+                    label: 'COBA LAGI',
+                    color: NeoColors.accent,
+                    onPressed: () => quizProv.fetchQuizzes(),
+                  ),
+                ]),
+              ),
             );
           }
           if (quizProv.quizzes.isEmpty) {
-            return const Center(child: Text('Belum ada quiz. Buat yang pertama!'));
+            return Center(
+              child: NeoBox(
+                color: NeoColors.secondary,
+                child: const Column(mainAxisSize: MainAxisSize.min, children: [
+                  Text('📭', style: TextStyle(fontSize: 48)),
+                  SizedBox(height: 8),
+                  Text('Belum ada quiz.\nBuat yang pertama!',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(fontWeight: FontWeight.bold)),
+                ]),
+              ),
+            );
           }
+
           return RefreshIndicator(
             onRefresh: () => quizProv.fetchQuizzes(),
             child: ListView.builder(
-              padding: const EdgeInsets.fromLTRB(12, 12, 12, 80),
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 100),
               itemCount: quizProv.quizzes.length,
               itemBuilder: (context, i) {
                 final quiz = quizProv.quizzes[i];
-                final isOwner = currentUser != null && quiz.createdBy == currentUser.id;
-                return Card(
-                  margin: const EdgeInsets.only(bottom: 12),
-                  elevation: 2,
-                  child: ListTile(
-                    contentPadding: const EdgeInsets.all(16),
-                    leading: CircleAvatar(
-                      backgroundColor: isOwner ? Colors.deepPurple : Colors.grey,
-                      child: Text('${i + 1}',
-                          style: const TextStyle(color: Colors.white)),
-                    ),
-                    title: Row(
-                      children: [
-                        Expanded(
-                          child: Text(quiz.title,
-                              style: const TextStyle(fontWeight: FontWeight.bold)),
-                        ),
-                        // Badge "Milik Saya" jika quiz kepunyaan user
-                        if (isOwner)
-                          Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                            decoration: BoxDecoration(
-                              color: Colors.deepPurple.shade50,
-                              borderRadius: BorderRadius.circular(12),
-                              border: Border.all(color: Colors.deepPurple.shade200),
-                            ),
-                            child: Text('Milik saya',
-                                style: TextStyle(
-                                    fontSize: 11, color: Colors.deepPurple.shade700)),
-                          ),
-                      ],
-                    ),
-                    subtitle: quiz.description != null
-                        ? Text(quiz.description!)
-                        : null,
-                    trailing: const Icon(Icons.arrow_forward_ios, size: 16),
+                final isOwner =
+                    currentUser != null && quiz.createdBy == currentUser.id;
+                return Padding(
+                  padding: const EdgeInsets.only(bottom: 12),
+                  child: NeoBox(
+                    color: isOwner ? const Color(0xFFEDE7FF) : NeoColors.surface,
                     onTap: () =>
                         Navigator.pushNamed(context, '/quiz', arguments: quiz.id),
+                    child: Row(children: [
+                      // Nomor
+                      NeoBox(
+                        color: isOwner ? NeoColors.primary : NeoColors.secondary,
+                        padding: const EdgeInsets.all(12),
+                        shadowOffset: 2,
+                        child: Text('${i + 1}',
+                            style: TextStyle(
+                                fontWeight: FontWeight.bold,
+                                color: isOwner ? Colors.white : NeoColors.black)),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(quiz.title,
+                                style: const TextStyle(
+                                    fontWeight: FontWeight.bold, fontSize: 15)),
+                            if (quiz.description != null)
+                              Text(quiz.description!,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                      color: NeoColors.textMuted, fontSize: 12)),
+                          ],
+                        ),
+                      ),
+                      if (isOwner)
+                        NeoBox(
+                          color: NeoColors.primary,
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 8, vertical: 4),
+                          shadowOffset: 2,
+                          borderRadius: 4,
+                          child: const Text('SAYA',
+                              style: TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.bold)),
+                        ),
+                      const SizedBox(width: 8),
+                      const Icon(Icons.arrow_forward, size: 18),
+                    ]),
                   ),
                 );
               },
